@@ -21,12 +21,26 @@
     <property name="CONSOLE_PATTERN"
               value="%d %-5level [%thread] [%X{traceId:-}] %logger{36} - %msg%n"/>
 
+    <property name="CONSOLE_COLOR_PATTERN"
+              value="%d{HH:mm:ss.SSS} %highlight(%-5level) [%thread] [%X{traceId:-}] %cyan(%logger{36}) - %msg%n"/>
+
     <!-- Console: Human readable -->
     <appender name="CONSOLE"
               class="ch.qos.logback.core.ConsoleAppender">
 
         <encoder>
             <pattern>${CONSOLE_PATTERN}</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+
+    </appender>
+
+    <!-- Console: colored, local runs only -->
+    <appender name="CONSOLE_COLOR"
+              class="ch.qos.logback.core.ConsoleAppender">
+
+        <encoder>
+            <pattern>${CONSOLE_COLOR_PATTERN}</pattern>
             <charset>UTF-8</charset>
         </encoder>
 
@@ -63,9 +77,19 @@
 
     </appender>
 
-    <root level="INFO">
-        <appender-ref ref="CONSOLE"/>
-        <appender-ref ref="FILE"/>
-    </root>
+    <!-- Local: no staging/prod profile active -->
+    <springProfile name="!staging &amp; !prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE_COLOR"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
+
+    <springProfile name="staging | prod">
+        <root level="INFO">
+            <appender-ref ref="CONSOLE"/>
+            <appender-ref ref="FILE"/>
+        </root>
+    </springProfile>
 
 </configuration>
