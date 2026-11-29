@@ -8,9 +8,11 @@ One request turns a party, a date, a SALES series and a list of items into a num
 
 ## Public API
 
-- `controller/SalesInvoiceController` — implements the generated `SalesInvoiceApi`: `POST /sales-invoice` (201), `POST /sales-invoice/preview` and `GET /sales-invoice/{id}` (404 when missing).
+- `controller/SalesInvoiceController` — implements the generated `SalesInvoiceApi`: `POST /sales-invoice` (201), `POST /sales-invoice/preview`, `GET /sales-invoice/{id}` (404 when missing), plus the Sale Register read side: `GET /sales-invoice` (paged list) and `GET /sales-invoice/summary` (footer totals).
 - `core/inventory_master/controller/StockItemController#getStockItemAvailability` — delegates to `StockLedgerService` (`GET /stock-item/{id}/availability`).
 - `service/SalesInvoiceService` — `create`, `preview` and `getById` (rebuilds the stored snapshot; per-line GST is derived from the frozen taxable value and rate), all `@ShopContextTransactional`.
+- `service/SalesInvoiceQueryService` — Sale Register `list` and `summary`, both built from one `SalesInvoiceRegisterFilter` (ACTIVE only, `bill_date` in `[from_date, to_date]` inclusive, optional `series_id`, search on `BILL_NO`/`PARTY_NAME`/`GSTIN`). Rejects `to_date < from_date` and `size > 100` with 400. Sort whitelist: `bill_date`, `bill_no`, `net_amount` (default `bill_date, bill_no`, then `series_id, id` as tie-break); anything else is 400.
+- `repository/SalesInvoiceRegisterRepository` — `NamedParameterJdbcTemplate` queries (list joins `state` on `gst_code` for the place-of-supply name; count; totals). Shop isolation is RLS, no manual `shop_code`.
 - `service/SalesInvoicePreparationService` — read-only: validate, snapshot masters, calculate, resolve ledgers → `PreparedInvoice`.
 - `service/StockLedgerService` — `getAvailability` (opening + in − out), `recordSale` (out rows).
 - `calc/InvoiceCalculator` — pure BigDecimal GST maths (`InvoiceModels` holds its value objects).
@@ -23,8 +25,9 @@ One request turns a party, a date, a SALES series and a list of items into a num
 
 ## How to Extend
 
-- Cancel/list: add endpoints in the apispec first; reuse `SalesInvoiceResponse`. Cancellation = status `CANCELLED`, reversal `voucher_entry` lines on the same voucher, `SALE_CANCEL` stock rows. Never delete.
+- Cancel: add the endpoint in the apispec first; reuse `SalesInvoiceResponse`. When it lands, add a `status` filter to `SalesInvoiceRegisterFilter` (the register currently lists ACTIVE only). Cancellation = status `CANCELLED`, reversal `voucher_entry` lines on the same voucher, `SALE_CANCEL` stock rows. Never delete.
 - Ship-to: `ship_to_id` is rejected (422) until the ship-to table exists.
+- Register columns Area / Broker / Transport / Bale No / G.R. / IRN / Cash-Sale tag: TODO(sale-register) — add snapshot columns on `sales_invoice` with the transport/broker object, then expose them in `SalesInvoiceListItem` and add `AREA` to the search enum. Do not live-join masters.
 - E-way bill / broker / transport: add an optional object to the contract, store in `sales_invoice.metadata`.
 
 ## Deep Dive

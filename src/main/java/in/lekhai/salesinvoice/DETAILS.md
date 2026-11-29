@@ -20,3 +20,10 @@
 ## Data
 
 Migration `V18__create_sales_invoice_tables.sql`: `shops.state_code` (backfilled from GSTIN prefix), `sales_invoice`, `sales_invoice_item`, `sales_invoice_tax`, `stock_ledger`, all with shop isolation policies. Unique `voucher_id` and `(shop_code, series_id, financial_year, bill_no)`.
+
+
+## Sale Register queries
+
+- One `SalesInvoiceRegisterFilter` feeds `findPage`, `count` and `totals`, so the footer always equals the sum of every row in the range, regardless of the page shown.
+- Search: `PARTY_NAME` / `GSTIN` use `ILIKE '%text%'` with `%`, `_`, `\` escaped; `BILL_NO` is an exact `bill_no` match for digits-only text, otherwise `bill_display ILIKE`. Blank text is ignored.
+- Known gap (pre-existing, not part of the register): `uk_voucher_number` (V15) still applies to series-scoped vouchers, so two SALES series cannot both issue bill no. 1.
