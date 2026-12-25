@@ -21,6 +21,10 @@
 
 Migration `V18__create_sales_invoice_tables.sql`: `shops.state_code` (backfilled from GSTIN prefix), `sales_invoice`, `sales_invoice_item`, `sales_invoice_tax`, `stock_ledger`, all with shop isolation policies. Unique `voucher_id` and `(shop_code, series_id, financial_year, bill_no)`.
 
+Migration `V20__add_transport_details_to_sales_invoice.sql`: nullable `area_id`, `broker_id`, `transport_id` (FKs to the masters, for filtering/grouping), their `*_name_snapshot` columns (what is shown), `bale_no VARCHAR(50)`, `gr_no VARCHAR(100)`, `gr_date DATE`.
+
+Create flow: `SalesInvoicePreparationService` calls `SalesInvoiceDispatchResolver.resolve(request, party)`, which returns a `DispatchInfo` carried on `PreparedInvoice`; `SalesInvoicePersistenceService` writes it. A party ledger default area that no longer exists is ignored (invoice carries no area) rather than failing the bill. `bale_no` (50) and `gr_no` (100) are trimmed, blank becomes null, and over-length is a 400. Preview runs the same validation.
+
 
 ## Sale Register queries
 

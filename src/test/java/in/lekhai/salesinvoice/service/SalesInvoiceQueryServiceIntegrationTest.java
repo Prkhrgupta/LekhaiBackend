@@ -151,6 +151,31 @@ class SalesInvoiceQueryServiceIntegrationTest {
         assertThat(row.getAddChargesAmount()).isZero();
     }
 
+    @Test
+    void rowsCarryTransportSnapshotsAndAreNullWhenNotSet() throws Exception {
+        try (Connection connection = dataSource.getConnection(); Statement statement = connection.createStatement()) {
+            statement.execute("SET app.shop_code = '1'");
+            statement.execute("""
+                    UPDATE sales_invoice SET area_name_snapshot = 'Surat', broker_name_snapshot = 'Ramesh',
+                    transport_name_snapshot = 'Shree Travels', bale_no = '12 to 15', gr_no = 'GR-88231',
+                    gr_date = DATE '2026-11-02' WHERE bill_date = DATE '2026-11-01'
+                    """);
+        }
+        List<SalesInvoiceListItem> rows = list(filter(date(1), date(2), null, null, null), PageRequest.of(0, 5))
+                .getData();
+        SalesInvoiceListItem withDetails = rows.get(0);
+        assertThat(withDetails.getAreaName().get()).isEqualTo("Surat");
+        assertThat(withDetails.getBrokerName().get()).isEqualTo("Ramesh");
+        assertThat(withDetails.getTransportName().get()).isEqualTo("Shree Travels");
+        assertThat(withDetails.getBaleNo().get()).isEqualTo("12 to 15");
+        assertThat(withDetails.getGrNo().get()).isEqualTo("GR-88231");
+        assertThat(withDetails.getGrDate().get()).isEqualTo(LocalDate.of(2026, 11, 2));
+
+        SalesInvoiceListItem without = rows.get(1);
+        assertThat(without.getAreaName().orElse(null)).isNull();
+        assertThat(without.getGrDate().orElse(null)).isNull();
+    }
+
     private SalesInvoiceListResponse list(SalesInvoiceRegisterFilter filter, Pageable pageable) {
         return queryService.list(filter, pageable);
     }

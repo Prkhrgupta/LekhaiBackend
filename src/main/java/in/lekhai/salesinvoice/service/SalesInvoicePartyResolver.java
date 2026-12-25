@@ -54,7 +54,7 @@ class SalesInvoicePartyResolver {
         String stateGst = address.map(Address::getStateId).flatMap(stateRepository::findById)
                 .map(State::getGstCode).orElse(null);
         return new PartyInfo(ledger.getId(), ledger.getName(), resolveGstin(ledger),
-                address.map(this::formatAddress).orElse(null), stateGst);
+                address.map(this::formatAddress).orElse(null), stateGst, ledger.getDefaultAreaId());
     }
 
     /**

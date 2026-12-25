@@ -15,6 +15,7 @@ public record PreparedInvoice(
         Long manualBillNo,
         LocalDate billDate,
         PartyInfo party,
+        DispatchInfo dispatch,
         String placeOfSupply,
         String placeOfSupplySource,
         boolean interState,
@@ -32,7 +33,23 @@ public record PreparedInvoice(
             String name,
             String gstin,
             String address,
-            String stateGstCode) {
+            String stateGstCode,
+            Long defaultAreaId) {
+    }
+
+    /**
+     * Area / broker / transport ids with their frozen names, plus the free-text dispatch fields. All nullable.
+     */
+    public record DispatchInfo(
+            Long areaId,
+            String areaName,
+            Long brokerId,
+            String brokerName,
+            Long transportId,
+            String transportName,
+            String baleNo,
+            String grNo,
+            LocalDate grDate) {
     }
 
     public record LineSnapshot(

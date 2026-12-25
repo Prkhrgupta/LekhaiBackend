@@ -63,7 +63,7 @@ class SalesInvoiceServiceIntegrationTest {
                     TRUNCATE sales_invoice_tax, sales_invoice_item, sales_invoice, stock_ledger, voucher_entry,
                     voucher, custom_voucher_series, sale_ledger_setting_master, general_ledger_setting_master,
                     stock_item_master, commodity_master, uom_master, item_category_master, ledger_address,
-                    ledger, account_group, shops, categories RESTART IDENTITY CASCADE
+                    ledger, account_group, shops, categories, area, broker, transport RESTART IDENTITY CASCADE
                     """);
             seed(statement);
         }
@@ -107,6 +107,54 @@ class SalesInvoiceServiceIntegrationTest {
         assertThatThrownBy(() -> salesInvoiceService.preview(request(10.0, "29")))
                 .isInstanceOf(LekhaiClientException.class)
                 .hasMessageContaining("out-of-state sale ledger");
+    }
+
+    @Test
+    void savesDispatchDetailsWithServerResolvedNamesAndAreaFromLedger() {
+        SalesInvoiceRequest request = request(10.0, null).brokerId(1L).transportId(1L)
+                .baleNo("  12 to 15 ").grNo("GR-88231").grDate(LocalDate.of(2026, 11, 5));
+
+        SalesInvoiceResponse created = salesInvoiceService.create(request);
+
+        assertThat(created.getAreaId().get()).isEqualTo(1L);
+        assertThat(created.getAreaName().get()).isEqualTo("Surat");
+        assertThat(created.getBrokerId().get()).isEqualTo(1L);
+        assertThat(created.getBrokerName().get()).isEqualTo("Ramesh");
+        assertThat(created.getTransportName().get()).isEqualTo("Shree Travels");
+        assertThat(created.getBaleNo().get()).isEqualTo("12 to 15");
+        assertThat(created.getGrNo().get()).isEqualTo("GR-88231");
+        assertThat(created.getGrDate().get()).isEqualTo(LocalDate.of(2026, 11, 5));
+
+        new JdbcTemplate(dataSource).update("UPDATE broker SET name = 'Renamed' WHERE id = 1");
+        SalesInvoiceResponse reloaded = salesInvoiceService.getById(created.getId());
+        assertThat(reloaded.getBrokerName().get()).isEqualTo("Ramesh");
+        assertThat(reloaded.getGrDate().get()).isEqualTo(LocalDate.of(2026, 11, 5));
+    }
+
+    @Test
+    void dispatchDetailsAreNullWhenOmittedAndAreaIsNullWhenLedgerHasNone() {
+        new JdbcTemplate(dataSource).update("UPDATE ledger SET default_area_id = NULL WHERE id = 1");
+
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null));
+
+        assertThat(created.getAreaId().orElse(null)).isNull();
+        assertThat(created.getAreaName().orElse(null)).isNull();
+        assertThat(created.getBrokerId().orElse(null)).isNull();
+        assertThat(created.getTransportName().orElse(null)).isNull();
+        assertThat(created.getBaleNo().orElse(null)).isNull();
+        assertThat(created.getGrDate().orElse(null)).isNull();
+    }
+
+    @Test
+    void unknownBrokerOrTransportAndTooLongTextAreRejected() {
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).brokerId(99L)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("Broker [99]");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).transportId(99L)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("Transport [99]");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).baleNo("x".repeat(51))))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("bale_no");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).grNo("x".repeat(101))))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("gr_no");
     }
 
     @Test
@@ -175,6 +223,10 @@ class SalesInvoiceServiceIntegrationTest {
                        (5, 'Round Off', 4, 0, 'DR', 1)
                 """);
         s.execute("INSERT INTO ledger_address (ledger_id, city, state_id, shop_code) VALUES (1, 'Mumbai', 'MH', 1)");
+        s.execute("INSERT INTO area (id, area_name, shop_code) VALUES (1, 'Surat', 1)");
+        s.execute("INSERT INTO broker (id, name, shop_code) VALUES (1, 'Ramesh', 1)");
+        s.execute("INSERT INTO transport (id, name, shop_code) VALUES (1, 'Shree Travels', 1)");
+        s.execute("UPDATE ledger SET default_area_id = 1 WHERE id = 1");
         s.execute("""
                 INSERT INTO sale_ledger_setting_master (sale_ledger_id, sale_type, gst_rate, cgst_ledger_id,
                                                         sgst_ledger_id, shop_code)

@@ -35,6 +35,8 @@ public class SalesInvoiceRegisterRepository {
     private static final String SELECT_ROWS = """
             SELECT si.id, si.bill_no, si.bill_display, si.bill_date, si.party_name_snapshot,
                    si.party_gstin_snapshot, si.place_of_supply, st.state_name,
+                   si.area_name_snapshot, si.broker_name_snapshot, si.transport_name_snapshot,
+                   si.bale_no, si.gr_no, si.gr_date,
                    si.total_goods_value, si.total_discount, si.total_add_charges, si.total_taxable,
                    si.cgst_amt, si.sgst_amt, si.igst_amt, si.round_off, si.net_amount
             FROM sales_invoice si
@@ -141,6 +143,9 @@ public class SalesInvoiceRegisterRepository {
                 rs.getLong("id"), rs.getLong("bill_no"), rs.getString("bill_display"),
                 rs.getObject("bill_date", java.time.LocalDate.class), rs.getString("party_name_snapshot"),
                 rs.getString("party_gstin_snapshot"), rs.getString("place_of_supply"), rs.getString("state_name"),
+                rs.getString("area_name_snapshot"), rs.getString("broker_name_snapshot"),
+                rs.getString("transport_name_snapshot"), rs.getString("bale_no"), rs.getString("gr_no"),
+                rs.getObject("gr_date", java.time.LocalDate.class),
                 money(rs, "total_goods_value"), money(rs, "total_discount"), money(rs, "total_add_charges"),
                 money(rs, "total_taxable"), money(rs, "cgst_amt"), money(rs, "sgst_amt"), money(rs, "igst_amt"),
                 money(rs, "round_off"), money(rs, "net_amount"));

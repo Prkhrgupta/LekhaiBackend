@@ -27,7 +27,8 @@ One request turns a party, a date, a SALES series and a list of items into a num
 
 - Cancel: add the endpoint in the apispec first; reuse `SalesInvoiceResponse`. When it lands, add a `status` filter to `SalesInvoiceRegisterFilter` (the register currently lists ACTIVE only). Cancellation = status `CANCELLED`, reversal `voucher_entry` lines on the same voucher, `SALE_CANCEL` stock rows. Never delete.
 - Ship-to: `ship_to_id` is rejected (422) until the ship-to table exists.
-- Register columns Area / Broker / Transport / Bale No / G.R. / IRN / Cash-Sale tag: TODO(sale-register) — add snapshot columns on `sales_invoice` with the transport/broker object, then expose them in `SalesInvoiceListItem` and add `AREA` to the search enum. Do not live-join masters.
+- Dispatch details (V20): `area_id`/`broker_id`/`transport_id` + `*_name_snapshot`, `bale_no`, `gr_no`, `gr_date` on `sales_invoice`, all nullable. `SalesInvoiceDispatchResolver` fills them on create: area always from the party ledger's `default_area_id` (never from the request), broker/transport from `broker_id`/`transport_id` on `SalesInvoiceRequest` (404 if unknown), names read from the masters and frozen. The register and `SalesInvoiceResponse` read the snapshots straight from the row (no master join).
+- TODO(sale-register): IRN, Cash-Sale tag and `AREA` search field are still open.
 - E-way bill / broker / transport: add an optional object to the contract, store in `sales_invoice.metadata`.
 
 ## Deep Dive
