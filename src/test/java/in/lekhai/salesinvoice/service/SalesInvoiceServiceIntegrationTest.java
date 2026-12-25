@@ -159,6 +159,55 @@ class SalesInvoiceServiceIntegrationTest {
     }
 
     @Test
+    void savesEwbDetailsWithNormalizedVehicleAndTransportGstinSnapshot() {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("UPDATE transport SET gst_no = '24AAACS1234A1Z5' WHERE id = 1");
+
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).transportId(1L)
+                .vehicleNo(" mh12 ab 1234 ").generateEwb(true));
+
+        assertThat(created.getVehicleNo().get()).isEqualTo("MH12AB1234");
+        assertThat(created.getGenerateEwb()).isTrue();
+        assertThat(created.getTransportGstin().get()).isEqualTo("24AAACS1234A1Z5");
+
+        jdbc.update("UPDATE transport SET gst_no = '27BBBBB0000B1Z1' WHERE id = 1");
+        SalesInvoiceResponse reloaded = salesInvoiceService.getById(created.getId());
+        assertThat(reloaded.getTransportGstin().get()).isEqualTo("24AAACS1234A1Z5");
+        assertThat(reloaded.getVehicleNo().get()).isEqualTo("MH12AB1234");
+        assertThat(reloaded.getGenerateEwb()).isTrue();
+    }
+
+    @Test
+    void generateEwbAcceptsTransportDocInsteadOfVehicle() {
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).transportId(1L)
+                .grNo("GR-1").grDate(LocalDate.of(2026, 11, 5)).generateEwb(true));
+
+        assertThat(created.getGenerateEwb()).isTrue();
+        assertThat(created.getVehicleNo().orElse(null)).isNull();
+    }
+
+    @Test
+    void generateEwbWithoutRequiredTransportDetailsIsRejected() {
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null)
+                .vehicleNo("MH12AB1234").generateEwb(true)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("transport_id");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).transportId(1L)
+                .grNo("GR-1").generateEwb(true)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("vehicle_no or transport doc no");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).vehicleNo("x".repeat(21))))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("vehicle_no");
+    }
+
+    @Test
+    void ewbDetailsAreOptionalWhenGenerateEwbIsOff() {
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null));
+
+        assertThat(created.getGenerateEwb()).isFalse();
+        assertThat(created.getVehicleNo().orElse(null)).isNull();
+        assertThat(created.getTransportGstin().orElse(null)).isNull();
+    }
+
+    @Test
     void linkedShipToIsSnapshottedAsShippingAddress() {
         JdbcTemplate jdbc = new JdbcTemplate(dataSource);
         jdbc.update("""

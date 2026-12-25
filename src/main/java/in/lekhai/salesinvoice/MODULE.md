@@ -29,7 +29,7 @@ One request turns a party, a date, a SALES series and a list of items into a num
 - Ship-to: optional `ship_to_id` is resolved by `SalesInvoiceShipToResolver` — 404 if missing/deleted; any ship-to of the shop is accepted (ledger links do not restrict billing). Its formatted address (name, address, location, state, PIN) is frozen in `shipping_address_snapshot`; without a ship-to the snapshot is the party billing address. `SalesInvoiceResponse.shipping_address` reads the snapshot.
 - Dispatch details (V20): `area_id`/`broker_id`/`transport_id` + `*_name_snapshot`, `bale_no`, `gr_no`, `gr_date` on `sales_invoice`, all nullable. `SalesInvoiceDispatchResolver` fills them on create: area always from the party ledger's `default_area_id` (never from the request), broker/transport from `broker_id`/`transport_id` on `SalesInvoiceRequest` (404 if unknown), names read from the masters and frozen. The register and `SalesInvoiceResponse` read the snapshots straight from the row (no master join).
 - TODO(sale-register): IRN, Cash-Sale tag and `AREA` search field are still open.
-- E-way bill / broker / transport: add an optional object to the contract, store in `sales_invoice.metadata`.
+- E-way bill details (V22): Transport Doc No / Date reuse `gr_no` / `gr_date`; new `vehicle_no` (upper-cased, spaces stripped, max 20), `transport_gstin_snapshot` (frozen from `transport.gst_no`) and `generate_ewb` (default false). When `generate_ewb` is true, `SalesInvoiceDispatchResolver` requires `transport_id` and either `vehicle_no` or `gr_no` + `gr_date` (400 otherwise). TODO: `generate_ewb` is stored only — wire the GSP generate-EWB call (`EwbProvider` has no generate operation yet) and link `ewb_records` to the invoice.
 
 ## Deep Dive
 

@@ -27,6 +27,8 @@ Ship-to (V21): `SalesInvoiceShipToResolver.resolve(ship_to_id, party)` returns a
 
 Create flow: `SalesInvoicePreparationService` calls `SalesInvoiceDispatchResolver.resolve(request, party)`, which returns a `DispatchInfo` carried on `PreparedInvoice`; `SalesInvoicePersistenceService` writes it. A party ledger default area that no longer exists is ignored (invoice carries no area) rather than failing the bill. `bale_no` (50) and `gr_no` (100) are trimmed, blank becomes null, and over-length is a 400. Preview runs the same validation.
 
+Migration `V22__add_ewb_details_to_sales_invoice.sql`: `transport_gstin_snapshot VARCHAR(15)`, `vehicle_no VARCHAR(20)`, `generate_ewb BOOLEAN NOT NULL DEFAULT FALSE`. The resolver reads the transport GSTIN from the master (blank → null), normalizes `vehicle_no` (strip whitespace, upper case; over 20 → 400). With `generate_ewb = true` it enforces the e-way bill rule: `transport_id` present, and `vehicle_no` or (`gr_no` and `gr_date`). The actual GSP generation is a TODO.
+
 
 ## Sale Register queries
 

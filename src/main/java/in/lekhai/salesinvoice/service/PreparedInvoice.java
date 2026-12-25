@@ -39,7 +39,8 @@ public record PreparedInvoice(
     }
 
     /**
-     * Area / broker / transport ids with their frozen names, plus the free-text dispatch fields. All nullable.
+     * Area / broker / transport ids with their frozen names (and transport GSTIN), plus the free-text dispatch and
+     * e-way bill fields. All nullable except generateEwb.
      */
     public record DispatchInfo(
             Long areaId,
@@ -48,9 +49,12 @@ public record PreparedInvoice(
             String brokerName,
             Long transportId,
             String transportName,
+            String transportGstin,
             String baleNo,
             String grNo,
-            LocalDate grDate) {
+            LocalDate grDate,
+            String vehicleNo,
+            boolean generateEwb) {
     }
 
     /**

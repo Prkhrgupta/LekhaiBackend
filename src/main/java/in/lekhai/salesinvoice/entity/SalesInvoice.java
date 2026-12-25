@@ -55,7 +55,10 @@ public record SalesInvoice(
         String transportNameSnapshot,
         String baleNo,
         String grNo,
-        LocalDate grDate
+        LocalDate grDate,
+        String transportGstinSnapshot,
+        String vehicleNo,
+        Boolean generateEwb
 ) {
     public SalesInvoice withId(Long newId) {
         return new SalesInvoice(newId, voucherId, seriesId, seriesCodeSnapshot, billNo, billDisplay,
@@ -65,6 +68,6 @@ public record SalesInvoice(
                 totalGoodsValue, totalDiscount, totalAddCharges, totalTaxable, cgstAmt, sgstAmt,
                 igstAmt, cessAmt, roundOff, netAmount, remarks, cancelledAt, cancelReason, createdAt,
                 areaId, areaNameSnapshot, brokerId, brokerNameSnapshot, transportId, transportNameSnapshot,
-                baleNo, grNo, grDate);
+                baleNo, grNo, grDate, transportGstinSnapshot, vehicleNo, generateEwb);
     }
 }

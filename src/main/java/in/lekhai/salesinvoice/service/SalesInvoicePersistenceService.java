@@ -62,7 +62,7 @@ class SalesInvoicePersistenceService {
                 t.cessAmount(), t.roundOff(), t.netAmount(), invoice.remarks(), null, null, Instant.now(),
                 dispatch.areaId(), dispatch.areaName(), dispatch.brokerId(), dispatch.brokerName(),
                 dispatch.transportId(), dispatch.transportName(), dispatch.baleNo(), dispatch.grNo(),
-                dispatch.grDate());
+                dispatch.grDate(), dispatch.transportGstin(), dispatch.vehicleNo(), dispatch.generateEwb());
     }
 
     private List<SalesInvoiceItem> items(PreparedInvoice invoice, Long invoiceId) {
