@@ -9,7 +9,7 @@ repository/<X>Repository   Spring Data JDBC (CrudRepository/ListCrudRepository)
 domain/<X>                   entity, extends ShopAwareEntity unless system-level
 ```
 
-Masters: **AccountGroup, Area, Broker, Ledger, State, Transport, PurchaseLedgerSetting, SaleLedgerSetting, GeneralLedgerSetting**. Plus `GstInDetails`, `Address` (owned by Ledger).
+Masters: **AccountGroup, Area, Broker, Ledger, State, Transport, ShipTo, PurchaseLedgerSetting, SaleLedgerSetting, GeneralLedgerSetting**. Plus `GstInDetails`, `Address` (owned by Ledger).
 
 ## Ledger specifics
 
@@ -37,3 +37,10 @@ Masters: **AccountGroup, Area, Broker, Ledger, State, Transport, PurchaseLedgerS
 
 - Ledger side and voucher posting must agree on account group / ledger references; `LekhaiClientException`s for "not found" flows come from `error/controller/account|purchaseledgersetting|saleledgersetting|generalledgersetting/exception/`.
 - All shop-scoped masters rely on RLS (`shop/`) — never query without `ShopContext` active.
+
+## Ship-to
+
+- Migration `V21__create_ship_to_tables.sql`: `ship_to` (soft delete via `is_deleted`, partial unique index `(shop_code, UPPER(name))` on live rows) and the join table `ship_to_ledger (ship_to_id, ledger_id)`; both RLS-isolated. Also adds the FK `sales_invoice.ship_to_id → ship_to`.
+- `domain/ShipTo` is an aggregate: its `ShipToLedgerLink` set is a `@MappedCollection`, so a save deletes and re-inserts the links (request `ledger_ids` replaces the whole set). `ship_to_ledger.shop_code` comes from the column default (RLS session setting).
+- `ShipToRepository.findActive/countActive` share one optional-filter SQL (ledger, name, GSTIN, location); `countSalesInvoicesUsing` guards delete. Delete also clears the links so the ship-to disappears from party dropdowns.
+- Allowed party groups (and their sub-groups via `findHierarchyIds`) live in `ShipToLedgerValidator.ALLOWED_GROUPS`.

@@ -2,7 +2,7 @@
 
 ## Create flow (`SalesInvoiceService.create`)
 
-1. `SalesInvoicePreparationService.prepare`: reject `ship_to_id` and empty items; party must be under Sundry Debtors, Sundry Debtors (Others) or Cash in Hand; place of supply = request, else party state, else 422; seller state from `shops.state_code`; `intra/inter` = seller `state.gst_code` vs place of supply.
+1. `SalesInvoicePreparationService.prepare`: reject empty items; party must be under Sundry Debtors, Sundry Debtors (Others) or Cash in Hand; place of supply = request, else party state, else 422; seller state from `shops.state_code`; `intra/inter` = seller `state.gst_code` vs place of supply.
 2. Item snapshots: name, HSN, category name, primary UOM, GST/cess from the commodity (422 if no commodity). Cost rate = `purchase_price`, else `opening_rate`.
 3. `InvoiceCalculator`: gross = qty × rate; discount = gross × pct (2dp); taxable = gross − discount. GST is summed **unrounded** per slab, then rounded once per tax row. Zero-amount rows are dropped. Net = taxable + taxes rounded to the rupee; `round_off` is signed.
 4. Ledgers: `SalesInvoiceLedgerResolver` maps `IN_STATE`/`OUT_STATE` + GST rate to the sale and CGST/SGST/IGST ledgers (422 when missing). CESS posts to `output_cess_ledger_id`. Round-off ledger is required only when `round_off != 0`.
@@ -22,6 +22,8 @@
 Migration `V18__create_sales_invoice_tables.sql`: `shops.state_code` (backfilled from GSTIN prefix), `sales_invoice`, `sales_invoice_item`, `sales_invoice_tax`, `stock_ledger`, all with shop isolation policies. Unique `voucher_id` and `(shop_code, series_id, financial_year, bill_no)`.
 
 Migration `V20__add_transport_details_to_sales_invoice.sql`: nullable `area_id`, `broker_id`, `transport_id` (FKs to the masters, for filtering/grouping), their `*_name_snapshot` columns (what is shown), `bale_no VARCHAR(50)`, `gr_no VARCHAR(100)`, `gr_date DATE`.
+
+Ship-to (V21): `SalesInvoiceShipToResolver.resolve(ship_to_id, party)` returns a `ShipToInfo(id, address)` on `PreparedInvoice`; the persistence service writes `ship_to_id` + `shipping_address_snapshot` (billing address when no ship-to). Later ship-to edits never change old invoices.
 
 Create flow: `SalesInvoicePreparationService` calls `SalesInvoiceDispatchResolver.resolve(request, party)`, which returns a `DispatchInfo` carried on `PreparedInvoice`; `SalesInvoicePersistenceService` writes it. A party ledger default area that no longer exists is ignored (invoice carries no area) rather than failing the bill. `bale_no` (50) and `gr_no` (100) are trimmed, blank becomes null, and over-length is a 400. Preview runs the same validation.
 

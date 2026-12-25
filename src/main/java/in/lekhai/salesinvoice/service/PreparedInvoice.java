@@ -16,6 +16,7 @@ public record PreparedInvoice(
         LocalDate billDate,
         PartyInfo party,
         DispatchInfo dispatch,
+        ShipToInfo shipTo,
         String placeOfSupply,
         String placeOfSupplySource,
         boolean interState,
@@ -50,6 +51,12 @@ public record PreparedInvoice(
             String baleNo,
             String grNo,
             LocalDate grDate) {
+    }
+
+    /**
+     * Chosen ship-to id (null = party billing address) and the frozen address printed as "shipped to".
+     */
+    public record ShipToInfo(Long id, String address) {
     }
 
     public record LineSnapshot(

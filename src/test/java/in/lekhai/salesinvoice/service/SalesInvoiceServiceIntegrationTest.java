@@ -63,7 +63,8 @@ class SalesInvoiceServiceIntegrationTest {
                     TRUNCATE sales_invoice_tax, sales_invoice_item, sales_invoice, stock_ledger, voucher_entry,
                     voucher, custom_voucher_series, sale_ledger_setting_master, general_ledger_setting_master,
                     stock_item_master, commodity_master, uom_master, item_category_master, ledger_address,
-                    ledger, account_group, shops, categories, area, broker, transport RESTART IDENTITY CASCADE
+                    ship_to_ledger, ship_to, ledger, account_group, shops, categories, area, broker, transport
+                    RESTART IDENTITY CASCADE
                     """);
             seed(statement);
         }
@@ -158,12 +159,40 @@ class SalesInvoiceServiceIntegrationTest {
     }
 
     @Test
-    void shipToIdIsRejectedUntilShipToTableExists() {
-        SalesInvoiceRequest request = request(10.0, null).shipToId(5L);
+    void linkedShipToIsSnapshottedAsShippingAddress() {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("""
+                INSERT INTO ship_to (id, name, address, state_id, location, pincode, shop_code)
+                VALUES (1, 'GODOWN 2', 'Ring Road', 'MH', 'Pune', '411001', 1)
+                """);
+        jdbc.update("INSERT INTO ship_to_ledger (ship_to_id, ledger_id, shop_code) VALUES (1, 1, 1)");
 
-        assertThatThrownBy(() -> salesInvoiceService.create(request))
-                .isInstanceOf(LekhaiClientException.class)
-                .hasMessageContaining("Ship-to");
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).shipToId(1L));
+
+        assertThat(created.getShipToId().get()).isEqualTo(1L);
+        assertThat(created.getShippingAddress().get()).isEqualTo("GODOWN 2, Ring Road, Pune, Maharashtra, 411001");
+        jdbc.update("UPDATE ship_to SET address = 'Moved' WHERE id = 1");
+        SalesInvoiceResponse reloaded = salesInvoiceService.getById(created.getId());
+        assertThat(reloaded.getShippingAddress().get()).contains("Ring Road");
+    }
+
+    @Test
+    void shippingAddressDefaultsToBillingAddressWithoutShipTo() {
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null));
+
+        assertThat(created.getShipToId().orElse(null)).isNull();
+        assertThat(created.getShippingAddress().get()).isEqualTo(created.getParty().getAddress().get());
+    }
+
+    @Test
+    void unknownShipToIsRejectedButUnlinkedShipToIsAccepted() {
+        new JdbcTemplate(dataSource).update(
+                "INSERT INTO ship_to (id, name, state_id, shop_code) VALUES (1, 'OTHER PARTY GODOWN', 'MH', 1)");
+
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).shipToId(99L)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("Ship-to [99] not found");
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).shipToId(1L));
+        assertThat(created.getShippingAddress().get()).startsWith("OTHER PARTY GODOWN");
     }
 
     @Test

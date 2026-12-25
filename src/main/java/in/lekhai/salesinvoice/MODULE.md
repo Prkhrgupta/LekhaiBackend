@@ -21,12 +21,12 @@ One request turns a party, a date, a SALES series and a list of items into a num
 
 ## Dependencies
 
-`voucher/` (`VoucherPostingService`, series), `core/account_master/` (ledgers, sale/general ledger settings, states), `core/inventory_master/` (stock item, commodity, UOM, category), `core/domain/shop` (seller `state_code`), `shop/` (RLS), `error/`.
+`voucher/` (`VoucherPostingService`, series), `core/account_master/` (ledgers, sale/general ledger settings, states, ship-to), `core/inventory_master/` (stock item, commodity, UOM, category), `core/domain/shop` (seller `state_code`), `shop/` (RLS), `error/`.
 
 ## How to Extend
 
 - Cancel: add the endpoint in the apispec first; reuse `SalesInvoiceResponse`. When it lands, add a `status` filter to `SalesInvoiceRegisterFilter` (the register currently lists ACTIVE only). Cancellation = status `CANCELLED`, reversal `voucher_entry` lines on the same voucher, `SALE_CANCEL` stock rows. Never delete.
-- Ship-to: `ship_to_id` is rejected (422) until the ship-to table exists.
+- Ship-to: optional `ship_to_id` is resolved by `SalesInvoiceShipToResolver` — 404 if missing/deleted; any ship-to of the shop is accepted (ledger links do not restrict billing). Its formatted address (name, address, location, state, PIN) is frozen in `shipping_address_snapshot`; without a ship-to the snapshot is the party billing address. `SalesInvoiceResponse.shipping_address` reads the snapshot.
 - Dispatch details (V20): `area_id`/`broker_id`/`transport_id` + `*_name_snapshot`, `bale_no`, `gr_no`, `gr_date` on `sales_invoice`, all nullable. `SalesInvoiceDispatchResolver` fills them on create: area always from the party ledger's `default_area_id` (never from the request), broker/transport from `broker_id`/`transport_id` on `SalesInvoiceRequest` (404 if unknown), names read from the masters and frozen. The register and `SalesInvoiceResponse` read the snapshots straight from the row (no master join).
 - TODO(sale-register): IRN, Cash-Sale tag and `AREA` search field are still open.
 - E-way bill / broker / transport: add an optional object to the contract, store in `sales_invoice.metadata`.
