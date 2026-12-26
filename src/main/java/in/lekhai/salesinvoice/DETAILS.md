@@ -21,6 +21,8 @@
 
 Migration `V18__create_sales_invoice_tables.sql`: `shops.state_code` (backfilled from GSTIN prefix), `sales_invoice`, `sales_invoice_item`, `sales_invoice_tax`, `stock_ledger`, all with shop isolation policies. Unique `voucher_id` and `(shop_code, series_id, financial_year, bill_no)`.
 
+`StockLedger` maps `in_alt_qty` (V18 column) so `purchaseinvoice/` can record the alternate-UOM receipt; sale rows write 0.
+
 Migration `V20__add_transport_details_to_sales_invoice.sql`: nullable `area_id`, `broker_id`, `transport_id` (FKs to the masters, for filtering/grouping), their `*_name_snapshot` columns (what is shown), `bale_no VARCHAR(50)`, `gr_no VARCHAR(100)`, `gr_date DATE`.
 
 Ship-to (V21): `SalesInvoiceShipToResolver.resolve(ship_to_id, party)` returns a `ShipToInfo(id, address)` on `PreparedInvoice`; the persistence service writes `ship_to_id` + `shipping_address_snapshot` (billing address when no ship-to). Later ship-to edits never change old invoices.

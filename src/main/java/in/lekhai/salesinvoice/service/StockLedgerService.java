@@ -79,6 +79,6 @@ public class StockLedgerService {
         }
         LocalDate date = invoice.billDate();
         return new StockLedger(null, snapshot.stockItemId(), date, voucherId, SALE,
-                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, qty, snapshot.costRate(), value);
+                BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO, qty, snapshot.costRate(), value);
     }
 }
