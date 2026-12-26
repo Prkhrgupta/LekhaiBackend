@@ -21,16 +21,16 @@ Posting mutates the ledgers' balances, so it happens atomically inside a shop-sc
 - `service/VoucherIntakeService` — the single intake for all voucher kinds: **validate → build posting request → post → respond**. Direction (payment vs receipt) and Account-group policy (cash-or-bank vs any ledger) are data inside this module, not separate classes: `processPayment`, `processReceipt`, `processContra`, `processJournal`. Each also forwards the optional `series_code` + `bill_no` into the posting request.
 - `service/posting/VoucherPostingService` — the posting engine: builds the voucher + its entry rows, enforces the debits==credits rule, numbers via the legacy counter or the custom series, and persists under a shop-scoped transaction.
 - `service/VoucherCounterService` — legacy sequential voucher numbers per type via one atomic `reserveNextNumber` call (used only when the request carries no `series_code`).
-- `service/VoucherSeriesService` — `custom_voucher_series` CRUD for SALES, PAYMENT, RECEIPT, CONTRA, JOURNAL: create/list/update with FY validation, 16-char bill check, post-first-use immutability.
+- `service/VoucherSeriesService` — `custom_voucher_series` CRUD for SALES, PURCHASE, PAYMENT, RECEIPT, CONTRA, JOURNAL: create/list/update with FY validation, 16-char bill check, post-first-use immutability.
 - `service/SeriesReserveService` — active FY-scoped bill allocator behind the numbering seam: `FOR UPDATE` lock, auto/manual-bump rule, unique backstop, first-missing gap warning.
 - `service/VoucherLedgerValidator` — shared Account-group checks (cash-or-bank membership) used by the intake.
 - `entity/Voucher`, `entity/VoucherEntry`, `entity/VoucherCounter` — the recorded voucher, its double-entry lines, and its number counter.
-- `entity/CustomVoucherSeries` — bill series per shop × type × code × FY with `next_number` (supported types: SALES, PAYMENT, RECEIPT, CONTRA, JOURNAL).
+- `entity/CustomVoucherSeries` — bill series per shop × type × code × FY with `next_number` (supported types: SALES, PURCHASE, PAYMENT, RECEIPT, CONTRA, JOURNAL).
 - `entity/VoucherType` — deleted. Voucher kinds are owned by the API contract
   (`openapi/voucher/components.yaml#/VoucherType`, generated as
   `in.lekhai.contract.model.VoucherType`); legacy-counter prefixes live in
   `util/VoucherTypePrefixes` (update it when a new type is added — see How to Extend).
-  Custom series supported for SALES, PAYMENT, RECEIPT, CONTRA, JOURNAL (backend gate).
+  Custom series supported for SALES, PURCHASE, PAYMENT, RECEIPT, CONTRA, JOURNAL (backend gate).
 - `util/FinancialYear` — FY derivation from `voucher_date` (Kolkata Apr-1) and `YYYY-YY` validation.
 - `dto/posting/PostingRequest`, `PostingEntry`, `PostingResult` — the internal model a validated voucher converts into before posting (`seriesCode` + `manualBillNo` ride along), and the posted outcome (voucher + display number + gap warning).
 - `mapper/VoucherPostingMapper` — posted voucher → contract `VoucherResponse`, including the series display number and `warnings.first_missing_bill_no` when a gap is detected.

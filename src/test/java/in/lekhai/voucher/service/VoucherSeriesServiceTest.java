@@ -68,7 +68,7 @@ class VoucherSeriesServiceTest {
             return series;
         });
 
-        for (VoucherType type : List.of(VoucherType.SALES, VoucherType.PAYMENT, VoucherType.RECEIPT, VoucherType.CONTRA, VoucherType.JOURNAL)) {
+        for (VoucherType type : List.of(VoucherType.SALES, VoucherType.PURCHASE, VoucherType.PAYMENT, VoucherType.RECEIPT, VoucherType.CONTRA, VoucherType.JOURNAL)) {
             in.lekhai.contract.model.CustomVoucherSeries actual = seriesService.createSeries(
                     new CreateSeriesRequest("GST", type, "2025-26").prefix("GST/").suffix("/25"));
 
@@ -79,7 +79,7 @@ class VoucherSeriesServiceTest {
     @Test
     void createSeries_rejectsUnsupportedType() {
         assertThatThrownBy(() -> seriesService.createSeries(
-                new CreateSeriesRequest("GST", VoucherType.PURCHASE, "2025-26")))
+                new CreateSeriesRequest("GST", VoucherType.DEBIT_NOTE, "2025-26")))
                 .isInstanceOf(LekhaiClientException.class)
                 .hasMessageContaining("Unsupported voucher_type");
     }
