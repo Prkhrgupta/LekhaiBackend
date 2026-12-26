@@ -21,7 +21,7 @@ Organised as the standard 4-layer pattern (controller → service → repository
 - `Commodity*` — product-type master.
 - `ItemCategory*` — item classification master.
 - `ItemFactory*` — factory/unit-of-origin master.
-- `StockItem*` — the stock-keeping item that aggregates commodity + category (+factory), with prices, Primary/Alternate UOM references, and opening stock.
+- `StockItem*` — the stock-keeping item that aggregates commodity + category (+factory), with prices, Primary/Alternate UOM references, and opening stock. `StockItemRepository.updatePurchasePrice(id, purchasePrice)` overwrites the item's last purchase price; `purchaseinvoice/` calls it after stock-in.
 - `Uom*` — the shop-scoped unit master (label + GST quantity code); deletion is blocked while stock items reference the unit, and the quantity code of a used unit cannot change.
 
 ## Dependencies

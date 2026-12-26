@@ -1,10 +1,8 @@
 package in.lekhai.purchaseinvoice.repository;
 
 import in.lekhai.contract.model.PurchaseInvoiceSearchableField;
-import in.lekhai.error.controller.LekhaiClientException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -16,6 +14,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Read-only Purchase Register queries. Shop isolation comes from RLS on the shop-scoped transaction, so there is
@@ -24,13 +23,18 @@ import java.util.Map;
 @Repository
 public class PurchaseInvoiceRegisterRepository {
 
-    static final Map<String, String> SORT_COLUMNS = Map.of(
+    private static final Map<String, String> SORT_COLUMNS = Map.of(
             "voucher_date", "pi.voucher_date",
             "voucherDate", "pi.voucher_date",
             "voucher_no", "pi.voucher_no",
             "voucherNo", "pi.voucher_no",
             "net_amount", "pi.net_amount",
             "netAmount", "pi.net_amount");
+
+    /**
+     * Sort properties {@link #findPage} understands; callers must reject anything else before querying.
+     */
+    public static final Set<String> SORTABLE_PROPERTIES = SORT_COLUMNS.keySet();
 
     private static final String SELECT_ROWS = """
             SELECT pi.id, pi.voucher_no, pi.voucher_display, pi.voucher_date, pi.supplier_invoice_no,
@@ -118,12 +122,7 @@ public class PurchaseInvoiceRegisterRepository {
     private String orderBy(Sort sort) {
         List<String> parts = new ArrayList<>();
         for (Sort.Order order : sort) {
-            String column = SORT_COLUMNS.get(order.getProperty());
-            if (column == null) {
-                throw new LekhaiClientException(
-                        "Unsupported sort property: " + order.getProperty(), HttpStatus.BAD_REQUEST);
-            }
-            parts.add(column + (order.isAscending() ? " ASC" : " DESC"));
+            parts.add(SORT_COLUMNS.get(order.getProperty()) + (order.isAscending() ? " ASC" : " DESC"));
         }
         if (parts.isEmpty()) {
             parts.add("pi.voucher_date ASC");

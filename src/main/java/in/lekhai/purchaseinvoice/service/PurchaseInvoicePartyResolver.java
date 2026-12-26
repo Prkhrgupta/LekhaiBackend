@@ -1,5 +1,6 @@
 package in.lekhai.purchaseinvoice.service;
 
+import in.lekhai.contract.model.PurchasePlaceOfSupplySource;
 import in.lekhai.core.account_master.domain.Address;
 import in.lekhai.core.account_master.domain.Ledger;
 import in.lekhai.core.account_master.domain.State;
@@ -26,9 +27,6 @@ import java.util.stream.Stream;
  */
 @Component
 class PurchaseInvoicePartyResolver {
-
-    static final String SOURCE_GSTIN = "GSTIN";
-    static final String SOURCE_LEDGER = "LEDGER";
 
     private static final List<String> ALLOWED_GROUPS = List.of("Sundry Creditors", "Cash in Hand");
 
@@ -64,7 +62,7 @@ class PurchaseInvoicePartyResolver {
                 address.map(this::formatAddress).orElse(null), stateGst);
     }
 
-    record PlaceOfSupply(String gstCode, String source) {
+    record PlaceOfSupply(String gstCode, PurchasePlaceOfSupplySource source) {
     }
 
     /**
@@ -73,10 +71,10 @@ class PurchaseInvoicePartyResolver {
     PlaceOfSupply placeOfSupply(PartyInfo party) {
         String prefix = gstinStateCode(party.gstin());
         if (prefix != null) {
-            return new PlaceOfSupply(prefix, SOURCE_GSTIN);
+            return new PlaceOfSupply(prefix, PurchasePlaceOfSupplySource.GSTIN);
         }
         if (party.stateGstCode() != null) {
-            return new PlaceOfSupply(party.stateGstCode(), SOURCE_LEDGER);
+            return new PlaceOfSupply(party.stateGstCode(), PurchasePlaceOfSupplySource.LEDGER);
         }
         throw PurchaseInvoiceErrors.unprocessable(
                 "Supplier has no GSTIN or state; set the GSTIN or state on the party ledger");

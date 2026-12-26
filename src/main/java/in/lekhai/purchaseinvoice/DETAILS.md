@@ -58,3 +58,9 @@ Migration `V25__create_purchase_invoice_tables.sql`: `purchase_invoice`, `purcha
 - One `PurchaseInvoiceRegisterFilter` feeds `findPage`, `count` and `totals`, so the footer always equals the sum of every row in the range.
 - Search: `SUPPLIER_INVOICE_NO` / `PARTY_NAME` / `GSTIN` use `ILIKE '%text%'` with `%`, `_`, `\` escaped; `VOUCHER_NO` is an exact `voucher_no` match for digits-only text, otherwise `voucher_display ILIKE`. Blank text is ignored.
 - Known gap (pre-existing, voucher module): `uk_voucher_number` (V15) is per voucher type, so two PURCHASE series cannot both issue voucher no. 1.
+- Sort keys are validated in `PurchaseInvoiceQueryService` against `PurchaseInvoiceRegisterRepository.SORTABLE_PROPERTIES` (400 otherwise); the repository assumes an already-validated sort.
+
+## Known deviations / follow-ups
+
+- `PurchaseInvoice`, `PurchaseInvoiceItem` and `PurchaseInvoiceTax` are plain records and do not extend `ShopAwareEntity` (same as `salesinvoice/`); `shop_code` comes from the DB column default and isolation from RLS.
+- Purchase reuses `salesinvoice/`'s `InvoiceCalculator` and `StockLedger`/`StockLedgerRepository` directly. Candidate for extraction into a shared invoice-core module.

@@ -34,7 +34,9 @@ public interface StockItemRepository extends CrudRepository<StockItem, Long> {
     long countActiveByUomId(@Param("uomId") Long uomId);
 
     @Modifying
-    @Query("UPDATE stock_item_master SET purchase_price = :purchasePrice, updated_at = CURRENT_TIMESTAMP "
-            + "WHERE id = :id")
+    @Query("""
+            UPDATE stock_item_master SET purchase_price = :purchasePrice, updated_at = CURRENT_TIMESTAMP
+            WHERE id = :id
+            """)
     int updatePurchasePrice(@Param("id") Long id, @Param("purchasePrice") BigDecimal purchasePrice);
 }

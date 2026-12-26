@@ -65,7 +65,7 @@ public class PurchaseInvoiceMapper {
         return new PurchaseInvoicePreviewResponse()
                 .seriesCode(invoice.seriesCode()).voucherNo(voucherNo).voucherDisplay(voucherDisplay)
                 .financialYear(financialYear).placeOfSupply(invoice.placeOfSupply())
-                .placeOfSupplySource(PurchasePlaceOfSupplySource.fromValue(invoice.placeOfSupplySource()))
+                .placeOfSupplySource(invoice.placeOfSupplySource())
                 .isInterState(invoice.interState())
                 .party(new PurchaseInvoiceParty().ledgerId(party.ledgerId()).name(party.name())
                         .gstin(party.gstin()).address(party.address()).stateCode(party.stateGstCode()))

@@ -1,5 +1,6 @@
 package in.lekhai.purchaseinvoice.service;
 
+import in.lekhai.contract.model.PurchaseInvoiceStatus;
 import in.lekhai.purchaseinvoice.calc.PurchaseInvoiceModels.PurchaseCalcResult;
 import in.lekhai.purchaseinvoice.calc.PurchaseInvoiceModels.PurchaseLineInput;
 import in.lekhai.purchaseinvoice.entity.PurchaseInvoice;
@@ -25,8 +26,6 @@ import java.util.stream.IntStream;
  */
 @Service
 class PurchaseInvoicePersistenceService {
-
-    static final String ACTIVE = "ACTIVE";
 
     private final PurchaseInvoiceRepository invoiceRepository;
     private final PurchaseInvoiceItemRepository itemRepository;
@@ -72,10 +71,11 @@ class PurchaseInvoicePersistenceService {
                 voucher.getVoucherNumber(), posted.displayVoucherNumber(), FinancialYear.from(invoice.voucherDate()),
                 invoice.voucherDate(), invoice.supplierInvoiceNo(), invoice.supplierInvoiceDate(), invoice.dueDays(),
                 invoice.dueDate(), party.ledgerId(), party.name(), party.gstin(), party.stateGstCode(),
-                party.address(), invoice.placeOfSupply(), invoice.placeOfSupplySource(), invoice.interState(),
-                dispatch.brokerId(), dispatch.brokerName(), dispatch.transportId(), dispatch.transportName(),
-                dispatch.lrNo(), dispatch.lrDate(), dispatch.baleNo(), invoice.remarks(), ACTIVE, t.goodsAmount(),
-                t.discountAmount(), t.taxableAmount(), t.cgstAmount(), t.sgstAmount(), t.igstAmount(),
+                party.address(), invoice.placeOfSupply(), invoice.placeOfSupplySource().getValue(),
+                invoice.interState(), dispatch.brokerId(), dispatch.brokerName(), dispatch.transportId(),
+                dispatch.transportName(), dispatch.lrNo(), dispatch.lrDate(), dispatch.baleNo(), invoice.remarks(),
+                PurchaseInvoiceStatus.ACTIVE.getValue(), t.goodsAmount(), t.discountAmount(), t.taxableAmount(),
+                t.cgstAmount(), t.sgstAmount(), t.igstAmount(),
                 t.cessAmount(), t.roundOff(), t.netAmount(), calc.tdsPct(), calc.tdsAmount(), calc.payableAmount(),
                 null, null, Instant.now());
     }

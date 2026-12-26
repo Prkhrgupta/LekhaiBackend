@@ -12,6 +12,7 @@ import in.lekhai.shop.context.transaction.manager.annotation.ShopContextTransact
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -36,6 +37,7 @@ public class PurchaseInvoiceQueryService {
         if (pageable.getPageSize() > MAX_PAGE_SIZE) {
             throw PurchaseInvoiceErrors.badRequest("size must not exceed " + MAX_PAGE_SIZE);
         }
+        validateSort(pageable.getSort());
         List<PurchaseInvoiceRegisterRow> rows = repository.findPage(filter, pageable);
         Page<PurchaseInvoiceRegisterRow> page = new PageImpl<>(rows, pageable, repository.count(filter));
         List<PurchaseInvoiceListItem> data = rows.stream().map(PurchaseInvoiceRegisterMapper::toListItem).toList();
@@ -50,6 +52,14 @@ public class PurchaseInvoiceQueryService {
     public PurchaseInvoiceSummaryResponse summary(PurchaseInvoiceRegisterFilter filter) {
         validate(filter);
         return PurchaseInvoiceRegisterMapper.toSummary(repository.totals(filter));
+    }
+
+    private void validateSort(Sort sort) {
+        for (Sort.Order order : sort) {
+            if (!PurchaseInvoiceRegisterRepository.SORTABLE_PROPERTIES.contains(order.getProperty())) {
+                throw PurchaseInvoiceErrors.badRequest("Unsupported sort property: " + order.getProperty());
+            }
+        }
     }
 
     private void validate(PurchaseInvoiceRegisterFilter filter) {

@@ -1,5 +1,6 @@
 package in.lekhai.purchaseinvoice.service;
 
+import in.lekhai.contract.model.PurchasePlaceOfSupplySource;
 import in.lekhai.purchaseinvoice.calc.PurchaseInvoiceModels.PurchaseCalcResult;
 import in.lekhai.purchaseinvoice.calc.PurchaseInvoiceModels.PurchaseLineInput;
 
@@ -22,7 +23,7 @@ public record PreparedPurchaseInvoice(
         LocalDate dueDate,
         PartyInfo party,
         String placeOfSupply,
-        String placeOfSupplySource,
+        PurchasePlaceOfSupplySource placeOfSupplySource,
         boolean interState,
         DispatchInfo dispatch,
         String remarks,

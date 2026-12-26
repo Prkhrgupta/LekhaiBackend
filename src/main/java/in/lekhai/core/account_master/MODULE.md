@@ -25,7 +25,7 @@ Organised as the standard 4-layer pattern (controller → service → repository
 - `Area*` / `Broker*` / `Transport*` — trade-party masters for territories, commission agents, and goods carriers.
 - `ShipTo*` — ship-to address master (`/ship-to` CRUD, dropdown + summary filterable by `ledgerId`). Links only ledgers under Sundry Debtors, Sundry Debtors (Others), Sundry Creditors or Cash in Hand (`ShipToLedgerValidator`, 422 otherwise); zero links allowed. Name unique per shop case-insensitively (409); delete is soft and blocked (409) while a sales invoice uses it.
 - `State*` — India GST states (system-level).
-- `PurchaseLedgerSetting*` / `SaleLedgerSetting*` — duty & tax ledger configuration per purchase/sale ledger.
+- `PurchaseLedgerSetting*` / `SaleLedgerSetting*` — duty & tax ledger configuration per purchase/sale ledger. `PurchaseLedgerSettingRepository.findActiveByPurchaseType(purchaseType)` returns the non-deleted settings for a purchase type; `purchaseinvoice/` uses it to resolve the purchase and input-tax ledgers of each line.
 - `GeneralLedgerSetting*` — singleton-per-shop shared defaults (freight/packing, round-off, TDS/TCS, output/input cess ledgers); singleton GET + PUT upsert, no dropdown/summary.
 - `GstInDetails`, `Address` — tax-registration and address records owned by a ledger.
 - `domain/LedgerSummaryProjection` — aggregate debit/credit/net balance of a ledger.

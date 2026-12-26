@@ -20,7 +20,9 @@ public interface PurchaseLedgerSettingRepository extends CrudRepository<Purchase
     @Query("SELECT COUNT(*) FROM purchase_ledger_setting_master WHERE (is_deleted IS NULL OR is_deleted = FALSE)")
     long countAllActive();
 
-    @Query("SELECT * FROM purchase_ledger_setting_master "
-            + "WHERE purchase_type = :purchaseType AND (is_deleted IS NULL OR is_deleted = FALSE)")
+    @Query("""
+            SELECT * FROM purchase_ledger_setting_master
+            WHERE purchase_type = :purchaseType AND (is_deleted IS NULL OR is_deleted = FALSE)
+            """)
     List<PurchaseLedgerSetting> findActiveByPurchaseType(@Param("purchaseType") String purchaseType);
 }

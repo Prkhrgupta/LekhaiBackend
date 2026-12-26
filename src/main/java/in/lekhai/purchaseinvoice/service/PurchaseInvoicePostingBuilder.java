@@ -1,5 +1,6 @@
 package in.lekhai.purchaseinvoice.service;
 
+import in.lekhai.error.controller.LekhaiException;
 import in.lekhai.salesinvoice.calc.InvoiceModels.TaxRow;
 import in.lekhai.voucher.dto.posting.PostingEntry;
 import org.springframework.stereotype.Component;
@@ -54,7 +55,7 @@ class PurchaseInvoicePostingBuilder {
         BigDecimal debit = entries.stream().map(PostingEntry::debitAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal credit = entries.stream().map(PostingEntry::creditAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (debit.compareTo(credit) != 0) {
-            throw new IllegalStateException(
+            throw new LekhaiException(
                     String.format("Purchase posting is unbalanced: Dr %s, Cr %s", debit, credit));
         }
     }
