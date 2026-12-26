@@ -26,15 +26,21 @@ public class SalesInvoicePreparationService {
     private final SalesInvoicePartyResolver partyResolver;
     private final SalesInvoiceItemResolver itemResolver;
     private final SalesInvoiceLedgerResolver ledgerResolver;
+    private final SalesInvoiceDispatchResolver dispatchResolver;
+    private final SalesInvoiceShipToResolver shipToResolver;
     private final InvoiceCalculator calculator;
 
     public SalesInvoicePreparationService(SalesInvoicePartyResolver partyResolver,
                                           SalesInvoiceItemResolver itemResolver,
                                           SalesInvoiceLedgerResolver ledgerResolver,
+                                          SalesInvoiceDispatchResolver dispatchResolver,
+                                          SalesInvoiceShipToResolver shipToResolver,
                                           InvoiceCalculator calculator) {
         this.partyResolver = partyResolver;
         this.itemResolver = itemResolver;
         this.ledgerResolver = ledgerResolver;
+        this.dispatchResolver = dispatchResolver;
+        this.shipToResolver = shipToResolver;
         this.calculator = calculator;
     }
 
@@ -62,15 +68,13 @@ public class SalesInvoicePreparationService {
         List<Long> taxLedgers = ledgerResolver.taxLedgers(calc.taxes(), settings);
         Long roundOffLedger = requireRoundOffLedger(calc);
         return new PreparedInvoice(request.getSeriesCode().trim().toUpperCase(), unwrap(request.getBillNo()),
-                request.getBillDate(), party, pos, requested ? "REQUEST" : "LEDGER", interState,
-                classify(party, interState, calc), unwrap(request.getRemarks()), snapshots, inputs, calc,
+                request.getBillDate(), party, dispatchResolver.resolve(request, party),
+                shipToResolver.resolve(unwrap(request.getShipToId()), party), pos, requested ? "REQUEST" : "LEDGER",
+                interState, classify(party, interState, calc), unwrap(request.getRemarks()), snapshots, inputs, calc,
                 saleLedgers, taxLedgers, roundOffLedger);
     }
 
     private void requireSupported(SalesInvoiceRequest request) {
-        if (unwrap(request.getShipToId()) != null) {
-            throw SalesInvoiceErrors.unprocessable("Ship-to addresses are not supported yet");
-        }
         if (request.getItems() == null || request.getItems().isEmpty()) {
             throw SalesInvoiceErrors.badRequest("Invoice must contain at least one item");
         }

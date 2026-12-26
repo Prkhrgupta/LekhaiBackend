@@ -50,14 +50,19 @@ class SalesInvoicePersistenceService {
         Totals t = invoice.calc().totals();
         var voucher = posted.voucher();
         var party = invoice.party();
+        var dispatch = invoice.dispatch();
         return new SalesInvoice(null, voucher.getId(), voucher.getSeriesId(), invoice.seriesCode(),
                 voucher.getVoucherNumber(), posted.displayVoucherNumber(),
                 FinancialYear.from(invoice.billDate()), invoice.billDate(), party.ledgerId(), party.name(),
-                party.gstin(), party.stateGstCode(), party.address(), party.address(), null,
+                party.gstin(), party.stateGstCode(), party.address(), invoice.shipTo().address(),
+                invoice.shipTo().id(),
                 invoice.placeOfSupply(), invoice.placeOfSupplySource(), invoice.interState(),
                 invoice.supplyType(), false, ACTIVE, t.goodsAmount(), t.discountAmount(),
                 BigDecimal.ZERO.setScale(2), t.taxableAmount(), t.cgstAmount(), t.sgstAmount(), t.igstAmount(),
-                t.cessAmount(), t.roundOff(), t.netAmount(), invoice.remarks(), null, null, Instant.now());
+                t.cessAmount(), t.roundOff(), t.netAmount(), invoice.remarks(), null, null, Instant.now(),
+                dispatch.areaId(), dispatch.areaName(), dispatch.brokerId(), dispatch.brokerName(),
+                dispatch.transportId(), dispatch.transportName(), dispatch.baleNo(), dispatch.grNo(),
+                dispatch.grDate(), dispatch.transportGstin(), dispatch.vehicleNo(), dispatch.generateEwb());
     }
 
     private List<SalesInvoiceItem> items(PreparedInvoice invoice, Long invoiceId) {

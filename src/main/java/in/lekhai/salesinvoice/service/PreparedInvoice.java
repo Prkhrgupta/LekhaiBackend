@@ -15,6 +15,8 @@ public record PreparedInvoice(
         Long manualBillNo,
         LocalDate billDate,
         PartyInfo party,
+        DispatchInfo dispatch,
+        ShipToInfo shipTo,
         String placeOfSupply,
         String placeOfSupplySource,
         boolean interState,
@@ -32,7 +34,33 @@ public record PreparedInvoice(
             String name,
             String gstin,
             String address,
-            String stateGstCode) {
+            String stateGstCode,
+            Long defaultAreaId) {
+    }
+
+    /**
+     * Area / broker / transport ids with their frozen names (and transport GSTIN), plus the free-text dispatch and
+     * e-way bill fields. All nullable except generateEwb.
+     */
+    public record DispatchInfo(
+            Long areaId,
+            String areaName,
+            Long brokerId,
+            String brokerName,
+            Long transportId,
+            String transportName,
+            String transportGstin,
+            String baleNo,
+            String grNo,
+            LocalDate grDate,
+            String vehicleNo,
+            boolean generateEwb) {
+    }
+
+    /**
+     * Chosen ship-to id (null = party billing address) and the frozen address printed as "shipped to".
+     */
+    public record ShipToInfo(Long id, String address) {
     }
 
     public record LineSnapshot(

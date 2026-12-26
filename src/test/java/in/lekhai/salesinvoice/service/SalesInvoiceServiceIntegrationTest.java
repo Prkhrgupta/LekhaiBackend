@@ -63,7 +63,8 @@ class SalesInvoiceServiceIntegrationTest {
                     TRUNCATE sales_invoice_tax, sales_invoice_item, sales_invoice, stock_ledger, voucher_entry,
                     voucher, custom_voucher_series, sale_ledger_setting_master, general_ledger_setting_master,
                     stock_item_master, commodity_master, uom_master, item_category_master, ledger_address,
-                    ledger, account_group, shops, categories RESTART IDENTITY CASCADE
+                    ship_to_ledger, ship_to, ledger, account_group, shops, categories, area, broker, transport
+                    RESTART IDENTITY CASCADE
                     """);
             seed(statement);
         }
@@ -110,12 +111,137 @@ class SalesInvoiceServiceIntegrationTest {
     }
 
     @Test
-    void shipToIdIsRejectedUntilShipToTableExists() {
-        SalesInvoiceRequest request = request(10.0, null).shipToId(5L);
+    void savesDispatchDetailsWithServerResolvedNamesAndAreaFromLedger() {
+        SalesInvoiceRequest request = request(10.0, null).brokerId(1L).transportId(1L)
+                .baleNo("  12 to 15 ").grNo("GR-88231").grDate(LocalDate.of(2026, 11, 5));
 
-        assertThatThrownBy(() -> salesInvoiceService.create(request))
-                .isInstanceOf(LekhaiClientException.class)
-                .hasMessageContaining("Ship-to");
+        SalesInvoiceResponse created = salesInvoiceService.create(request);
+
+        assertThat(created.getAreaId().get()).isEqualTo(1L);
+        assertThat(created.getAreaName().get()).isEqualTo("Surat");
+        assertThat(created.getBrokerId().get()).isEqualTo(1L);
+        assertThat(created.getBrokerName().get()).isEqualTo("Ramesh");
+        assertThat(created.getTransportName().get()).isEqualTo("Shree Travels");
+        assertThat(created.getBaleNo().get()).isEqualTo("12 to 15");
+        assertThat(created.getGrNo().get()).isEqualTo("GR-88231");
+        assertThat(created.getGrDate().get()).isEqualTo(LocalDate.of(2026, 11, 5));
+
+        new JdbcTemplate(dataSource).update("UPDATE broker SET name = 'Renamed' WHERE id = 1");
+        SalesInvoiceResponse reloaded = salesInvoiceService.getById(created.getId());
+        assertThat(reloaded.getBrokerName().get()).isEqualTo("Ramesh");
+        assertThat(reloaded.getGrDate().get()).isEqualTo(LocalDate.of(2026, 11, 5));
+    }
+
+    @Test
+    void dispatchDetailsAreNullWhenOmittedAndAreaIsNullWhenLedgerHasNone() {
+        new JdbcTemplate(dataSource).update("UPDATE ledger SET default_area_id = NULL WHERE id = 1");
+
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null));
+
+        assertThat(created.getAreaId().orElse(null)).isNull();
+        assertThat(created.getAreaName().orElse(null)).isNull();
+        assertThat(created.getBrokerId().orElse(null)).isNull();
+        assertThat(created.getTransportName().orElse(null)).isNull();
+        assertThat(created.getBaleNo().orElse(null)).isNull();
+        assertThat(created.getGrDate().orElse(null)).isNull();
+    }
+
+    @Test
+    void unknownBrokerOrTransportAndTooLongTextAreRejected() {
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).brokerId(99L)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("Broker [99]");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).transportId(99L)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("Transport [99]");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).baleNo("x".repeat(51))))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("bale_no");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).grNo("x".repeat(101))))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("gr_no");
+    }
+
+    @Test
+    void savesEwbDetailsWithNormalizedVehicleAndTransportGstinSnapshot() {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("UPDATE transport SET gst_no = '24AAACS1234A1Z5' WHERE id = 1");
+
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).transportId(1L)
+                .vehicleNo(" mh12 ab 1234 ").generateEwb(true));
+
+        assertThat(created.getVehicleNo().get()).isEqualTo("MH12AB1234");
+        assertThat(created.getGenerateEwb()).isTrue();
+        assertThat(created.getTransportGstin().get()).isEqualTo("24AAACS1234A1Z5");
+
+        jdbc.update("UPDATE transport SET gst_no = '27BBBBB0000B1Z1' WHERE id = 1");
+        SalesInvoiceResponse reloaded = salesInvoiceService.getById(created.getId());
+        assertThat(reloaded.getTransportGstin().get()).isEqualTo("24AAACS1234A1Z5");
+        assertThat(reloaded.getVehicleNo().get()).isEqualTo("MH12AB1234");
+        assertThat(reloaded.getGenerateEwb()).isTrue();
+    }
+
+    @Test
+    void generateEwbAcceptsTransportDocInsteadOfVehicle() {
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).transportId(1L)
+                .grNo("GR-1").grDate(LocalDate.of(2026, 11, 5)).generateEwb(true));
+
+        assertThat(created.getGenerateEwb()).isTrue();
+        assertThat(created.getVehicleNo().orElse(null)).isNull();
+    }
+
+    @Test
+    void generateEwbWithoutRequiredTransportDetailsIsRejected() {
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null)
+                .vehicleNo("MH12AB1234").generateEwb(true)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("transport_id");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).transportId(1L)
+                .grNo("GR-1").generateEwb(true)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("vehicle_no or transport doc no");
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).vehicleNo("x".repeat(21))))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("vehicle_no");
+    }
+
+    @Test
+    void ewbDetailsAreOptionalWhenGenerateEwbIsOff() {
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null));
+
+        assertThat(created.getGenerateEwb()).isFalse();
+        assertThat(created.getVehicleNo().orElse(null)).isNull();
+        assertThat(created.getTransportGstin().orElse(null)).isNull();
+    }
+
+    @Test
+    void linkedShipToIsSnapshottedAsShippingAddress() {
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        jdbc.update("""
+                INSERT INTO ship_to (id, name, address, state_id, location, pincode, shop_code)
+                VALUES (1, 'GODOWN 2', 'Ring Road', 'MH', 'Pune', '411001', 1)
+                """);
+        jdbc.update("INSERT INTO ship_to_ledger (ship_to_id, ledger_id, shop_code) VALUES (1, 1, 1)");
+
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).shipToId(1L));
+
+        assertThat(created.getShipToId().get()).isEqualTo(1L);
+        assertThat(created.getShippingAddress().get()).isEqualTo("GODOWN 2, Ring Road, Pune, Maharashtra, 411001");
+        jdbc.update("UPDATE ship_to SET address = 'Moved' WHERE id = 1");
+        SalesInvoiceResponse reloaded = salesInvoiceService.getById(created.getId());
+        assertThat(reloaded.getShippingAddress().get()).contains("Ring Road");
+    }
+
+    @Test
+    void shippingAddressDefaultsToBillingAddressWithoutShipTo() {
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null));
+
+        assertThat(created.getShipToId().orElse(null)).isNull();
+        assertThat(created.getShippingAddress().get()).isEqualTo(created.getParty().getAddress().get());
+    }
+
+    @Test
+    void unknownShipToIsRejectedButUnlinkedShipToIsAccepted() {
+        new JdbcTemplate(dataSource).update(
+                "INSERT INTO ship_to (id, name, state_id, shop_code) VALUES (1, 'OTHER PARTY GODOWN', 'MH', 1)");
+
+        assertThatThrownBy(() -> salesInvoiceService.create(request(10.0, null).shipToId(99L)))
+                .isInstanceOf(LekhaiClientException.class).hasMessageContaining("Ship-to [99] not found");
+        SalesInvoiceResponse created = salesInvoiceService.create(request(10.0, null).shipToId(1L));
+        assertThat(created.getShippingAddress().get()).startsWith("OTHER PARTY GODOWN");
     }
 
     @Test
@@ -175,6 +301,10 @@ class SalesInvoiceServiceIntegrationTest {
                        (5, 'Round Off', 4, 0, 'DR', 1)
                 """);
         s.execute("INSERT INTO ledger_address (ledger_id, city, state_id, shop_code) VALUES (1, 'Mumbai', 'MH', 1)");
+        s.execute("INSERT INTO area (id, area_name, shop_code) VALUES (1, 'Surat', 1)");
+        s.execute("INSERT INTO broker (id, name, shop_code) VALUES (1, 'Ramesh', 1)");
+        s.execute("INSERT INTO transport (id, name, shop_code) VALUES (1, 'Shree Travels', 1)");
+        s.execute("UPDATE ledger SET default_area_id = 1 WHERE id = 1");
         s.execute("""
                 INSERT INTO sale_ledger_setting_master (sale_ledger_id, sale_type, gst_rate, cgst_ledger_id,
                                                         sgst_ledger_id, shop_code)

@@ -46,7 +46,19 @@ public record SalesInvoice(
         String remarks,
         Instant cancelledAt,
         String cancelReason,
-        Instant createdAt
+        Instant createdAt,
+        Long areaId,
+        String areaNameSnapshot,
+        Long brokerId,
+        String brokerNameSnapshot,
+        Long transportId,
+        String transportNameSnapshot,
+        String baleNo,
+        String grNo,
+        LocalDate grDate,
+        String transportGstinSnapshot,
+        String vehicleNo,
+        Boolean generateEwb
 ) {
     public SalesInvoice withId(Long newId) {
         return new SalesInvoice(newId, voucherId, seriesId, seriesCodeSnapshot, billNo, billDisplay,
@@ -54,6 +66,8 @@ public record SalesInvoice(
                 partyStateCodeSnapshot, billingAddressSnapshot, shippingAddressSnapshot, shipToId,
                 placeOfSupply, placeOfSupplySource, isInterState, supplyType, isRcm, status,
                 totalGoodsValue, totalDiscount, totalAddCharges, totalTaxable, cgstAmt, sgstAmt,
-                igstAmt, cessAmt, roundOff, netAmount, remarks, cancelledAt, cancelReason, createdAt);
+                igstAmt, cessAmt, roundOff, netAmount, remarks, cancelledAt, cancelReason, createdAt,
+                areaId, areaNameSnapshot, brokerId, brokerNameSnapshot, transportId, transportNameSnapshot,
+                baleNo, grNo, grDate, transportGstinSnapshot, vehicleNo, generateEwb);
     }
 }

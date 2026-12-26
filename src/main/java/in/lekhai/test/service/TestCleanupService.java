@@ -18,8 +18,22 @@ public class TestCleanupService {
         this.jdbcTemplate = jdbcTemplate;
     }
 
+    /**
+     * Refuses to delete anything unless connected to a throwaway test database
+     * (name "test" or ending in "_test"), so a misconfigured test run can never
+     * wipe the dev/staging/prod database.
+     */
+    private void assertTestDatabase() {
+        String db = jdbcTemplate.queryForObject("SELECT current_database()", String.class);
+        if (db == null || !(db.equals("test") || db.endsWith("_test"))) {
+            throw new IllegalStateException(
+                    "Refusing test cleanup on non-test database '" + db + "'. Expected name 'test' or '*_test'.");
+        }
+    }
+
     @Transactional
     public void cleanupShop(Integer shopCode) {
+        assertTestDatabase();
         log.info("Cleaning up test data for shopCode: {}", shopCode);
         jdbcTemplate.update("DELETE FROM user_shop_access WHERE shop_id IN (SELECT id FROM shops WHERE shop_code = ?)", shopCode);
         jdbcTemplate.update("DELETE FROM shops WHERE shop_code = ?", shopCode);
@@ -27,6 +41,7 @@ public class TestCleanupService {
 
     @Transactional
     public void cleanupUser(String username) {
+        assertTestDatabase();
         log.info("Cleaning up test user: {}", username);
         jdbcTemplate.update("DELETE FROM user_shop_access WHERE user_id IN (SELECT id FROM users WHERE uuid IN (SELECT uuid FROM user_accounts WHERE username = ?))", username);
         jdbcTemplate.update("DELETE FROM users WHERE uuid IN (SELECT uuid FROM user_accounts WHERE username = ?)", username);
@@ -36,6 +51,7 @@ public class TestCleanupService {
 
     @Transactional
     public void cleanupAllTestData() {
+        assertTestDatabase();
         log.info("Executing comprehensive test data cleanup (preserving super_admin)");
         jdbcTemplate.update("DELETE FROM user_shop_access WHERE user_id NOT IN (SELECT u.id FROM users u JOIN user_accounts a ON u.uuid = a.uuid WHERE a.username = 'admin')");
         jdbcTemplate.update("DELETE FROM shops");
