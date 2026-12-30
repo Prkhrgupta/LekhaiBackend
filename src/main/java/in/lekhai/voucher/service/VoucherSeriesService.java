@@ -37,6 +37,7 @@ public class VoucherSeriesService {
 
     private static final Set<VoucherType> SUPPORTED_TYPES = EnumSet.of(
             VoucherType.SALES,
+            VoucherType.PURCHASE,
             VoucherType.PAYMENT,
             VoucherType.RECEIPT,
             VoucherType.CONTRA,
@@ -146,7 +147,7 @@ public class VoucherSeriesService {
         if (voucherType == null || !SUPPORTED_TYPES.contains(voucherType)) {
             throw new SeriesValidationException(
                     "Unsupported voucher_type for series: " + voucherType
-                            + ". Supported: SALES, PAYMENT, RECEIPT, CONTRA, JOURNAL");
+                            + ". Supported: SALES, PURCHASE, PAYMENT, RECEIPT, CONTRA, JOURNAL");
         }
         return voucherType;
     }

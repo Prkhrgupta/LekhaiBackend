@@ -9,7 +9,7 @@
 | `service/VoucherLedgerValidator.java` | Shared Account-group checks: ledger exists, cash-or-bank membership. |
 | `service/posting/VoucherPostingService.java` | Core engine: builds `Voucher` + `VoucherEntry` rows, numbers via the legacy counter or the custom series, persists under `@ShopContextTransactional`, returns a `PostingResult` (voucher + display + gap warning). |
 | `service/VoucherCounterService.java` | Legacy sequential numbers per type via atomic `reserveNextNumber` (fetch + advance + save in one call, inside the posting transaction); used only when the request carries no `series_code`. |
-| `service/VoucherSeriesService.java` | Series CRUD for SALES/PAYMENT/RECEIPT/CONTRA/JOURNAL with FY + 16-char + immutability rules; maps to contract `CustomVoucherSeries`. |
+| `service/VoucherSeriesService.java` | Series CRUD for SALES/PURCHASE/PAYMENT/RECEIPT/CONTRA/JOURNAL with FY + 16-char + immutability rules; maps to contract `CustomVoucherSeries`. |
 | `service/SeriesReserveService.java` | Active FY-scoped allocator wired into posting: locks series `FOR UPDATE`, applies auto/manual-bump, returns series id + prefix/suffix + first-missing warning. |
 | `util/FinancialYear.java` | Derives FY string from `voucher_date` (Apr-1 cutoff) and validates `YYYY-YY`. |
 | `mapper/VoucherPostingMapper.java` | Maps posted `Voucher` → contract `VoucherResponse` (series display + gap warnings when present). |
